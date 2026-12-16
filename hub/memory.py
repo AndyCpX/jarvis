@@ -17,7 +17,9 @@ RUNTIME_RULES = (
     "- Se l'utente ti corregge o esprime una preferenza, chiama registra_feedback con le sue parole.\n"
     "- Per un fatto stabile su di lui, usa proponi_modifica: non scrivere direttamente in USER.md o MEMORY.md.\n"
     "- Se un tool risponde 'in_attesa_di_approvazione', l'azione non è ancora eseguita: dillo all'utente.\n"
-    "- Quando esegui un task già pianificato, svolgilo e non creare nuove pianificazioni."
+    "- Quando esegui un task già pianificato, svolgilo e non creare nuove pianificazioni.\n"
+    "- Quando riporti dati da un tool, usa i valori esatti del risultato: non reinterpretare né cambiare le cifre. "
+    "Se un campo manca o è zero, riportalo così com'è (es. probabilità di pioggia 0 %, non 100 %)."
 )
 
 

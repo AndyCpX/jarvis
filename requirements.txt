@@ -2,3 +2,6 @@ google-adk
 apscheduler
 httpx
 mcp
+ag-ui-adk==0.15.1
+fastapi
+uvicorn
