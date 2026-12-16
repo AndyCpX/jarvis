@@ -1,5 +1,9 @@
 # Cronologia
 
+- 2026-12-16: `docs/esecuzione-codice.md` come proposta: opzioni di isolamento, regole di approvazione e fasi di attuazione. Non implementato.
+
+- 2026-12-16: `docs/contatto-e-miglioramento.md` con i modi di contattare l'utente, i tre livelli di miglioramento con approvazione e le lacune di valutazione.
+
 - 2026-12-16: controller dell'avatar in Flutter (`AvatarController`, mapping `statoDaEvento` da eventi AG-UI). Analisi e 8 test passano; build Windows riuscita.
 
 - 2026-12-16: state machine dell'avatar in Rive con view model `Jarvis.stato` e sette stati (`idle`, `pensiero`, `parla`, `lavoro`, `ascolto`, `attesa`, `errore`). Verifica con screenshot per ogni stato.
