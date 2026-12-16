@@ -19,7 +19,9 @@ RUNTIME_RULES = (
     "- Se un tool risponde 'in_attesa_di_approvazione', l'azione non è ancora eseguita: dillo all'utente.\n"
     "- Quando esegui un task già pianificato, svolgilo e non creare nuove pianificazioni.\n"
     "- Quando riporti dati da un tool, usa i valori esatti del risultato: non reinterpretare né cambiare le cifre. "
-    "Se un campo manca o è zero, riportalo così com'è (es. probabilità di pioggia 0 %, non 100 %)."
+    "Se un campo manca o è zero, riportalo così com'è (es. probabilità di pioggia 0 %, non 100 %).\n"
+    "- Per il meteo, dopo il tool rispondi con una sola frase breve: temperature e pioggia sono già mostrate "
+    "all'utente in una card, non ripeterli in elenco."
 )
 
 
