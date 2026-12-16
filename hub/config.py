@@ -18,16 +18,19 @@ class Settings:
 
 
 def load_settings() -> Settings:
+    from .agents_config import resolve_agent  # import locale: evita cicli
+
     ext = json.loads((ROOT / "config" / "extensions.json").read_text(encoding="utf-8"))
+    agent = resolve_agent(ROOT)  # modello e provider dell'agente predefinito
     return Settings(
         root=ROOT,
-        # 'ollama/<modello>' usa Ollama (cloud o locale); altrimenti modello Gemini nativo
-        model=os.getenv("HUB_MODEL", "gemini-2.5-flash"),
+        # HUB_MODEL, se presente, vince sul file; altrimenti il modello dell'agente in config/agents.json
+        model=os.getenv("HUB_MODEL") or agent.model_string,
         tz=os.getenv("HUB_TZ", "Europe/Rome"),
         extensions=ext,
         data_dir=ROOT / "data",
         logs_dir=ROOT / "logs",
-        ollama_base=os.getenv("OLLAMA_API_BASE", "https://ollama.com"),
+        ollama_base=os.getenv("OLLAMA_API_BASE") or agent.base_url,
     )
 
 

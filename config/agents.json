@@ -1,0 +1,24 @@
+{
+  "providers": {
+    "ollama": {
+      "tipo": "ollama",
+      "base_url": "https://ollama.com",
+      "api_key_env": "OLLAMA_API_KEY"
+    },
+    "google": {
+      "tipo": "google",
+      "api_key_env": "GOOGLE_API_KEY"
+    }
+  },
+  "modelli": {
+    "principale": {"provider": "ollama", "nome": "gpt-oss:120b"},
+    "economico": {"provider": "google", "nome": "gemini-2.5-flash"}
+  },
+  "agenti": {
+    "jarvis": {
+      "modello": "principale",
+      "descrizione": "Assistente personale: meteo, luci, pianificazioni, memoria."
+    }
+  },
+  "agente_predefinito": "jarvis"
+}

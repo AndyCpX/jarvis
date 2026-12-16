@@ -171,6 +171,40 @@ def test_wmo_descriptions():
     print("  codici WMO in italiano: OK")
 
 
+def test_agents_config():
+    import os, shutil
+    from hub.agents_config import resolve_agent, ConfigError
+    from hub.config import ROOT, load_settings
+
+    a = resolve_agent(ROOT)
+    assert a.nome == "jarvis" and a.model_string == "ollama/gpt-oss:120b"
+    os.environ["HUB_MODEL"] = "gemini-2.5-flash"
+    try:
+        assert load_settings().model == "gemini-2.5-flash", "HUB_MODEL deve vincere sul file"
+    finally:
+        del os.environ["HUB_MODEL"]
+
+    with tempfile.TemporaryDirectory() as d:
+        root = pathlib.Path(d); (root / "config").mkdir()
+        casi = {
+            "provider con tipo errato": {"providers": {"x": {"tipo": "boh", "api_key_env": "K"}},
+                                         "modelli": {}, "agenti": {}, "agente_predefinito": "a"},
+            "modello senza provider": {"providers": {}, "modelli": {"m": {"provider": "no", "nome": "n"}},
+                                       "agenti": {}, "agente_predefinito": "a"},
+            "agente predefinito mancante": {"providers": {"g": {"tipo": "google", "api_key_env": "K"}},
+                                            "modelli": {"m": {"provider": "g", "nome": "n"}},
+                                            "agenti": {"a": {"modello": "m"}}, "agente_predefinito": "zz"},
+        }
+        for nome_caso, cfg in casi.items():
+            (root / "config" / "agents.json").write_text(json.dumps(cfg), encoding="utf-8")
+            try:
+                resolve_agent(root)
+                raise AssertionError(f"doveva fallire: {nome_caso}")
+            except ConfigError:
+                pass
+    print("  config agenti: default, override e validazione: OK")
+
+
 def test_feedback():
     from hub.feedback import Feedback
     with tempfile.TemporaryDirectory() as d:
@@ -226,6 +260,7 @@ async def main():
     await test_run_capability(cat)
     test_wmo_descriptions()
     test_feedback()
+    test_agents_config()
     await test_mcp_dynamic()
     print("Tutti i test sono passati.")
 
