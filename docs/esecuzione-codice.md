@@ -9,7 +9,14 @@ tags: [esecuzione, sicurezza, tool, proposta]
 
 ## Stato
 
-Proposta, non implementata. Oggi Jarvis non scrive né esegue codice: usa solo tool scritti da noi, skill, server MCP e capability predefinite (vedi [architettura](architettura.md)).
+In sviluppo sul branch `feature/esecuzione-codice` del progetto Jarvis. Fasi 1, 2 e 3 completate:
+- fase 1: decisioni registrate;
+- fase 2: `hub/sandbox.py` e `tests/test_sandbox.py`, 7 prove superate, incluse quelle reali con Docker;
+- fase 3: `hub/esecuzione.py` e `tests/test_esecuzione.py`, 6 prove superate con runner finto. Le richieste passano dalla coda di approvazione esistente (`hub/dynamic.py`).
+
+Fase 4 completata: `esegui_codice` è registrato in `hub/runtime.py`, con il permesso di sessione; `/revoca` funziona nel terminale. Test end-to-end con il modello dall'agente non ancora eseguito (richiede `OLLAMA_API_KEY` nel terminale). Le fasi 5–6 non sono iniziate. Oggi Jarvis non scrive né esegue codice: usa solo tool scritti da noi, skill, server MCP e capability predefinite (vedi [architettura](architettura.md)).
+
+Ambiente verificato: Docker CLI 29.9.2 installato, ma il motore non risponde (Docker Desktop non avviato). Python 3.11 disponibile.
 
 ## Problema
 
@@ -46,6 +53,62 @@ Il tool sarebbe un nuovo punto dell'harness (il codice che esegue il ciclo di to
 3. Eventuale rete, con approvazione per richiesta.
 
 Ogni fase richiede una verifica dei test di sicurezza prima di passare alla successiva.
+
+## Decisioni (fase 1)
+
+- Docker Desktop accettato come runtime di isolamento. Motore verificato attivo (Linux, versione 29.9.2).
+- Immagine `python:3.12-slim`, con tag fisso. L'aggiornamento è manuale.
+- Limiti del container come da piano: memoria 256 MB, 1 CPU, 64 processi, timeout 20 secondi, output massimo 8 KB.
+- Approvazione solo da terminale nella v1; l'app Flutter arriva nella fase 6.
+
+## Piano di sviluppo
+
+### Architettura della v1
+
+- **`hub/esecuzione.py`**: gestisce le richieste in attesa. Ogni richiesta ha un id, il codice, una descrizione e lo stato (`in_attesa`, `approvata`, `rifiutata`, `eseguita`). Lo stato è in `data/esecuzioni.json`, sullo stesso schema di `hub/feedback.py`.
+- **`hub/sandbox.py`**: costruisce il comando Docker ed esegue lo script con timeout. Il comando è una funzione pura, così i suoi parametri si testano senza Docker.
+- **`tools/esecuzione.py`**: tool `propone_esecuzione(codice, descrizione)`, che crea la richiesta in attesa e non esegue nulla. L'agente non può eseguire direttamente.
+- **Approvazione per sessione**: la prima chiamata di una sessione va in coda (`ApprovalQueue`, in `hub/dynamic.py`). Con `/approva <id>` l'utente concede un permesso per al massimo 5 esecuzioni (`LIMITE_TENTATIVI`). Le esecuzioni successive, finché il permesso dura, girano senza coda. Quando i tentativi finiscono, la chiamata successiva torna in coda. Nel terminale: `/pendenti` mostra il codice in attesa, `/approva <id>` concede il permesso ed esegue, `/revoca` annulla il permesso, `/annulla <id>` scarta una richiesta. `/rifiuta` resta riservato alle proposte di memoria.
+- **Limite noto**: il permesso è per processo, non per sessione. Con più conversazioni contemporanee (per esempio l'app Flutter) va legato alla sessione ADK prima di esporre il tool.
+- **Registro**: ogni esecuzione viene scritta in `logs/esecuzioni.jsonl` con codice, esito e durata.
+
+Il tool entra nell'harness come gli altri tool registrati in `hub/runtime.py` (vedi [architettura](architettura.md)).
+
+### Parametri del container
+
+- immagine fissa, con versione: `python:3.12-slim`;
+- `--network none`, `--read-only`, `--tmpfs /tmp`;
+- `--memory 256m`, `--cpus 1`, `--pids-limit 64`;
+- `--env` vuoto: nessuna variabile dell'host;
+- cartella di lavoro montata in `/work`, scrivibile, unica parte visibile dal container;
+- timeout di 20 secondi, poi `docker kill`;
+- output catturato e troncato a 8 KB.
+
+### Fasi e criteri di accettazione
+
+1. **Decisioni**: Docker Desktop accettato, immagine e limiti confermati, approvazione solo da terminale nella v1. Criterio: decisioni annotate in questo documento.
+2. **Sandbox**: `hub/sandbox.py` con test del comando generato (contiene `--network none`, nessun `--env`, limiti presenti). Criterio: test passano senza Docker; un test di integrazione con Docker attivo esegue `print(2+2)` e restituisce `4`.
+3. **Richieste e approvazione**: `hub/esecuzione.py` e comandi di terminale. Criterio: una richiesta non approvata non viene mai eseguita, verificato con un test che usa un runner finto.
+4. **Tool**: `propone_esecuzione` registrato nell'harness. Criterio: l'agente crea una richiesta e la risposta indica l'id, senza eseguire.
+5. **Registro e limiti**: log in `logs/esecuzioni.jsonl`, timeout e troncamento. Criterio: un codice che non termina viene fermato entro 20 secondi e registrato come `timeout`.
+6. **App Flutter**: visualizzazione del codice e pulsanti approva/rifiuta, con l'esito nella chat. Solo dopo che le fasi 1–5 sono verificate.
+
+### Test previsti
+
+- unitari: stati delle richieste, comando Docker, troncamento dell'output, timeout con runner finto;
+- integrazione (con Docker attivo): codice che stampa un risultato, codice che tenta la rete (deve fallire), codice che legge una variabile d'ambiente dell'host (deve risultare assente), codice che non termina (deve essere fermato).
+
+### Rischi
+
+- Docker Desktop su Windows richiede WSL2 e risorse: va verificato che il PC lo supporti.
+- Un'immagine non aggiornata può avere vulnerabilità: la versione va aggiornata a mano.
+- L'approvazione dal terminale è sicura, ma lenta: l'app Flutter va prioritizzata se l'uso diventa frequente.
+
+## Test di scrittura di codice
+
+`scripts/test_codice_csv.py` misura se il modello sa scrivere uno script che porta a termine un compito reale. Genera un CSV di 12 vendite con totale noto, chiede lo script al modello (stesso modello e endpoint dell'agente), lo esegue nella sandbox e verifica sei cose: esito, file `risultato.csv` con la riga TOTALE, totale corretto, tutti i prodotti stampati, riga TOTALE stampata, importi allineati a destra.
+
+Il banco è stato verificato con uno script di riferimento scritto a mano: 6 controlli su 6 superati. Il test con il modello richiede `OLLAMA_API_KEY` nel terminale da cui si lancia lo script. Il report va in `logs/test-codice-csv/<data-ora>/`.
 
 ## Domande aperte
 

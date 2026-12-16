@@ -60,6 +60,12 @@ class ApprovalQueue:
         res = await _maybe_await(item["fn"](**item["kwargs"]))
         return f"eseguito {item['tool']}: {res}"
 
+    def annulla(self, pid: str) -> str:
+        """Scarta una richiesta senza eseguirla."""
+        if self.pending.pop(pid, None) is None:
+            return f"nessuna richiesta con id {pid}"
+        return f"richiesta {pid} annullata"
+
 
 def gated(name: str, fn, approvals: ApprovalQueue):
     """Se fn ha requires_approval=True, restituisce un wrapper che mette in coda invece di eseguire."""

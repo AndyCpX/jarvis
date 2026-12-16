@@ -13,7 +13,7 @@ from hub.trace import Trace
 
 
 async def chat(hub: Hub) -> None:
-    print("Scrivi un messaggio, oppure /approva <id>, /pendenti, /errori, /pianificazioni, exit.")
+    print("Scrivi un messaggio, oppure /approva <id>, /annulla <id>, /pendenti, /errori, /pianificazioni, exit.")
     while True:
         text = (await asyncio.to_thread(input, "tu> ")).strip()
         if not text:
@@ -25,6 +25,11 @@ async def chat(hub: Hub) -> None:
             print(await hub.approvals.approve(parts[1]) if len(parts) == 2 else "uso: /approva <id>")
         elif text == "/pendenti":
             print(hub.approvals.summary() or "nessuna azione in attesa")
+        elif text == "/revoca":
+            print(hub.esecuzioni.revoca())
+        elif text.startswith("/annulla"):
+            parts = text.split(maxsplit=1)
+            print(hub.approvals.annulla(parts[1]) if len(parts) == 2 else "uso: /annulla <id>")
         elif text == "/errori":
             print(hub.catalog.errors or "nessun errore")
         elif text == "/pianificazioni":
