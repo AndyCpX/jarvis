@@ -4,6 +4,8 @@ import pathlib
 
 from google.adk.agents.readonly_context import ReadonlyContext
 
+from .scritture import LOCK_FILE, controlla_nota, scrivi_atomico
+
 BOOT_FILES = ["IDENTITY.md", "SOUL.md", "USER.md", "AGENTS.md", "TOOLS.md", "MEMORY.md"]
 MAX_CHARS = 8000
 
@@ -16,6 +18,7 @@ RUNTIME_RULES = (
     "- Non dichiarare di ricordare ciò che non compare nei file o in memory_search.\n"
     "- Se l'utente ti corregge o esprime una preferenza, chiama registra_feedback con le sue parole.\n"
     "- Per un fatto stabile su di lui, usa proponi_modifica: non scrivere direttamente in USER.md o MEMORY.md.\n"
+    "- In proponi_modifica scrivi un fatto durevole in una frase, senza date, episodi o citazioni.\n"
     "- Se un tool risponde 'in_attesa_di_approvazione', l'azione non è ancora eseguita: dillo all'utente.\n"
     "- Quando esegui un task già pianificato, svolgilo e non creare nuove pianificazioni.\n"
     "- Quando riporti dati da un tool, usa i valori esatti del risultato: non reinterpretare né cambiare le cifre. "
@@ -50,11 +53,14 @@ def make_memory_tools(root: pathlib.Path) -> list:
 
     def memory_append(text: str) -> dict:
         """Salva nel log di oggi un fatto utile da ricordare (preferenze, decisioni, scadenze)."""
+        motivi = controlla_nota(text)
+        if motivi:
+            return {"error": "nota non salvata: " + "; ".join(motivi)}
         now = dt.datetime.now()
         p = ws / "memory" / f"{now:%Y-%m-%d}.md"
-        p.parent.mkdir(parents=True, exist_ok=True)
-        with p.open("a", encoding="utf-8") as f:
-            f.write(f"- {now:%H:%M} {text}\n")
+        with LOCK_FILE:
+            attuale = p.read_text(encoding="utf-8") if p.exists() else ""
+            scrivi_atomico(p, attuale + f"- {now:%H:%M} {text}\n")
         return {"ok": True, "file": p.name}
 
     def memory_search(query: str) -> dict:

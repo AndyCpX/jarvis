@@ -14,7 +14,7 @@ In sviluppo sul branch `feature/esecuzione-codice` del progetto Jarvis. Fasi 1, 
 - fase 2: `hub/sandbox.py` e `tests/test_sandbox.py`, 7 prove superate, incluse quelle reali con Docker;
 - fase 3: `hub/esecuzione.py` e `tests/test_esecuzione.py`, 6 prove superate con runner finto. Le richieste passano dalla coda di approvazione esistente (`hub/dynamic.py`).
 
-Fase 4 completata: `esegui_codice` è registrato in `hub/runtime.py`, con il permesso di sessione; `/revoca` funziona nel terminale. Test end-to-end con il modello dall'agente non ancora eseguito (richiede `OLLAMA_API_KEY` nel terminale). Le fasi 5–6 non sono iniziate. Oggi Jarvis non scrive né esegue codice: usa solo tool scritti da noi, skill, server MCP e capability predefinite (vedi [architettura](architettura.md)).
+Fase 4 completata: `esegui_codice` è registrato in `hub/runtime.py`, con il permesso di sessione; `/revoca` funziona nel terminale. Test end-to-end con il modello dall'agente non ancora eseguito (richiede `OLLAMA_API_KEY` nel terminale). Revisione dopo la prova con l'agente reale (vedi sezione «Architettura v2»): permesso per sessione con scadenza, anteprima del codice, file in ingresso, registro delle esecuzioni, banco di valutazione con 5 compiti. L'interfaccia Flutter per approvare con un pulsante non è ancora fatta. Oggi Jarvis non scrive né esegue codice: usa solo tool scritti da noi, skill, server MCP e capability predefinite (vedi [architettura](architettura.md)).
 
 Ambiente verificato: Docker CLI 29.9.2 installato, ma il motore non risponde (Docker Desktop non avviato). Python 3.11 disponibile.
 
@@ -109,6 +109,19 @@ Il tool entra nell'harness come gli altri tool registrati in `hub/runtime.py` (v
 `scripts/test_codice_csv.py` misura se il modello sa scrivere uno script che porta a termine un compito reale. Genera un CSV di 12 vendite con totale noto, chiede lo script al modello (stesso modello e endpoint dell'agente), lo esegue nella sandbox e verifica sei cose: esito, file `risultato.csv` con la riga TOTALE, totale corretto, tutti i prodotti stampati, riga TOTALE stampata, importi allineati a destra.
 
 Il banco è stato verificato con uno script di riferimento scritto a mano: 6 controlli su 6 superati. Il test con il modello richiede `OLLAMA_API_KEY` nel terminale da cui si lancia lo script. Il report va in `logs/test-codice-csv/<data-ora>/`.
+
+## Architettura v2
+
+Decisioni dopo la prova con l'agente reale. Il problema era che `/approva` nella chat dell'app arrivava al modello come testo: il modello non poteva approvare e inventava id. Le scelte:
+
+- **Comandi intercettati prima del modello**: `/approva`, `/annulla`, `/pendenti`, `/revoca` sono eseguiti dall'hub in un callback prima della chiamata al modello (`hub/runtime.py`). Valgono nel terminale e nell'app.
+- **Permesso per sessione**: legato all'id di sessione ADK, valido per 5 esecuzioni e 30 minuti. Due conversazioni non condividono approvazioni. `/revoca` annulla tutti i permessi.
+- **Anteprima**: la richiesta in attesa mostra descrizione e prime 15 righe del codice, così chi approva vede cosa autorizza.
+- **File in ingresso**: i file in `data/esecuzioni/input/` vengono copiati nella cartella di lavoro di ogni esecuzione. L'originale non viene mai montato né modificato. Il tool `elenca_input` dice al modello quali file ci sono. I file creati dallo script sono in `file_prodotti` e restano in `data/esecuzioni/<esecuzione>/`.
+- **Registro**: ogni esecuzione è scritta in `logs/esecuzioni.jsonl` (sessione, descrizione, esito, durata, file prodotti, codice).
+- **Banco di valutazione**: `scripts/banco_codice.py` con 5 compiti (somma CSV, filtro CSV, conteggio parole, date, JSON con dati sporchi). Ogni compito ha controlli separati. `--verifica-banco` controlla i compiti con soluzioni di riferimento (5/5 passano nella sandbox reale). La misura con il modello si fa con `python scripts/banco_codice.py --ripetizioni 5`.
+
+Non fatto: l'approvazione con pulsante nell'app Flutter. AG-UI può supportare una richiesta di conferma all'interfaccia, ma non l'ho verificato con il nostro server, e richiede lavoro nel progetto Flutter.
 
 ## Domande aperte
 

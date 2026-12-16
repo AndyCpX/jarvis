@@ -56,8 +56,11 @@ class Sandbox:
         self.runner = runner
         self.timeout = timeout
 
-    def esegui(self, workdir: pathlib.Path, codice: str, script: str = "main.py") -> dict:
+    def esegui(self, workdir: pathlib.Path, codice: str, script: str = "main.py",
+               input_dir: pathlib.Path | None = None) -> dict:
         workdir.mkdir(parents=True, exist_ok=True)
+        # I file in ingresso sono COPIATI nella cartella di lavoro: l'originale resta intatto.
+        ingresso = copia_ingresso(input_dir, workdir) if input_dir else []
         (workdir / script).write_text(codice, encoding="utf-8")
         nome = f"jarvis-sbx-{uuid.uuid4().hex[:12]}"
         inizio = time.monotonic()
@@ -80,7 +83,26 @@ class Sandbox:
             "output": output,
             "troncato": troncato,
             "durata_s": round(time.monotonic() - inizio, 2),
+            "file_prodotti": file_prodotti(workdir, ingresso + [script]),
         }
+
+
+def copia_ingresso(input_dir: pathlib.Path, workdir: pathlib.Path) -> list[str]:
+    """Copia i file (non le cartelle) di input_dir in workdir. Restituisce i nomi copiati."""
+    copiati = []
+    if not input_dir.is_dir():
+        return copiati
+    for f in sorted(input_dir.iterdir()):
+        if f.is_file():
+            (workdir / f.name).write_bytes(f.read_bytes())
+            copiati.append(f.name)
+    return copiati
+
+
+def file_prodotti(workdir: pathlib.Path, escludi: list[str]) -> list[str]:
+    """Nomi dei file creati dallo script (esclusi ingresso e script)."""
+    return sorted(f.name for f in workdir.iterdir()
+                  if f.is_file() and f.name not in escludi)
 
 
 def docker_disponibile(runner=subprocess.run) -> bool:

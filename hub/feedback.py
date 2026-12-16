@@ -11,14 +11,27 @@ import json
 import pathlib
 import uuid
 
+from .scritture import LOCK_FILE, controlla_nota, scrivi_atomico
+
 TIPI = {"correzione", "preferenza", "approvazione", "rifiuto"}
 MODIFIABILI = {"USER.md", "MEMORY.md"}
+# Caratteri massimi per file (come Hermes). Sovrascrivibili in config/memoria.json.
+LIMITI_DEFAULT = {"USER.md": 1375, "MEMORY.md": 2200}
+
+
+def carica_limiti(root: pathlib.Path) -> dict[str, int]:
+    f = root / "config" / "memoria.json"
+    limiti = dict(LIMITI_DEFAULT)
+    if f.exists():
+        limiti.update({k: int(v) for k, v in json.loads(f.read_text(encoding="utf-8")).items() if k in MODIFIABILI})
+    return limiti
 
 
 class Feedback:
-    def __init__(self, data_dir: pathlib.Path, workspace: pathlib.Path):
+    def __init__(self, data_dir: pathlib.Path, workspace: pathlib.Path, limiti: dict[str, int] | None = None):
         self.data_dir = data_dir
         self.ws = workspace
+        self.limiti = limiti or dict(LIMITI_DEFAULT)
         self.feedback_file = data_dir / "feedback.jsonl"
         self.prop_file = data_dir / "proposte.json"
 
@@ -34,6 +47,18 @@ class Feedback:
         return {"ok": True}
 
     # ---- proposte ----
+    def _sforamento(self, file: str, testo: str, attuale: str | None = None) -> str | None:
+        """Messaggio di errore se aggiungere testo supererebbe il limite del file, altrimenti None."""
+        if attuale is None:
+            path = self.ws / file
+            attuale = path.read_text(encoding="utf-8") if path.exists() else ""
+        riga = f"\n- {testo} (aggiunto {dt.date.today().isoformat()})\n"
+        totale = len(attuale) + len(riga)
+        limite = self.limiti[file]
+        if totale > limite:
+            return f"{file} sarebbe di {totale} caratteri, il limite è {limite}"
+        return None
+
     def _load(self) -> list[dict]:
         return json.loads(self.prop_file.read_text(encoding="utf-8")) if self.prop_file.exists() else []
 
@@ -46,6 +71,13 @@ class Feedback:
             return {"error": f"file non modificabile tramite proposte: {file}", "ammessi": sorted(MODIFIABILI)}
         if not testo.strip():
             return {"error": "testo vuoto"}
+        motivi = controlla_nota(testo.strip())
+        if motivi:
+            return {"error": "nota non accettabile: " + "; ".join(motivi),
+                    "suggerimento": "scrivi un fatto durevole in una frase, senza date, episodi o citazioni"}
+        sforamento = self._sforamento(file, testo.strip())
+        if sforamento:
+            return {"error": sforamento, "nota": "consolida il file: sostituisci o rimuovi voci prima di proporre"}
         items = self._load()
         p = {"id": uuid.uuid4().hex[:6], "file": file, "testo": testo.strip(), "motivo": motivo,
              "stato": "in_attesa", "creata": dt.datetime.now().isoformat(timespec="minutes")}
@@ -61,9 +93,17 @@ class Feedback:
         p = next((x for x in items if x["id"] == pid and x["stato"] == "in_attesa"), None)
         if p is None:
             return f"nessuna proposta in attesa con id {pid}"
+        motivi = controlla_nota(p["testo"])
+        if motivi:
+            return f"proposta {pid} non applicata: " + "; ".join(motivi)
         path = self.ws / p["file"]
-        with path.open("a", encoding="utf-8") as f:
-            f.write(f"\n- {p['testo']} (aggiunto {dt.date.today().isoformat()})\n")
+        with LOCK_FILE:  # lettura e scrittura come un'unica operazione
+            testo_attuale = path.read_text(encoding="utf-8") if path.exists() else ""
+            riga = f"\n- {p['testo']} (aggiunto {dt.date.today().isoformat()})\n"
+            sforamento = self._sforamento(p["file"], p["testo"], testo_attuale)
+            if sforamento:
+                return f"proposta {pid} non applicata: {sforamento}"
+            scrivi_atomico(path, testo_attuale + riga)
         p["stato"] = "accettata"
         self._save(items)
         return f"applicata a {p['file']}: {p['testo']}"

@@ -1,5 +1,13 @@
 # Cronologia
 
+- 2026-12-16: spunti Hermes sviluppati: ricerca conversazioni FTS5 (`hub/conversazioni.py`), scritture atomiche con lock e controllo (`hub/scritture.py`), limiti di memoria in `config/memoria.json`, regola per le note, proposte di skill approvate (`hub/skill_proposte.py`). Piano 6 (canale RPC) solo progettato. Test: conversazioni 7, scritture 12, skill 8.
+
+- 2026-12-16: nuovo concetto `docs/hermes-agent.md`: analisi di Hermes Agent dalla documentazione (non dal sorgente), con 8 spunti per Jarvis e priorità. Analisi del codice aggiunta: FTS5 con due indici, skill con scrittura atomica e ripristino, blocklist come parser shell, canale RPC con token.
+
+- 2026-12-16: esecuzione di codice, architettura v2: permesso per sessione con scadenza e anteprima, file in ingresso copiati, registro JSONL, `scripts/banco_codice.py` con 5 compiti (riferimento 5/5 nella sandbox reale). Test: `tests/test_esecuzione.py` 11 prove, `tests/test_comandi.py` 5 prove. Da fare: misura con il modello e pulsante di approvazione nell'app Flutter.
+
+- 2026-12-16: esecuzione di codice, prova con l'agente reale: `/approva` nella chat dell'app era testo per il modello, che inventava nuovi id. Ora i comandi di approvazione (`/approva`, `/annulla`, `/pendenti`, `/revoca`) sono intercettati prima del modello in `hub/runtime.py`, quindi valgono in chat e in app. Prova: `tests/test_comandi.py` (5 prove).
+
 - 2026-12-16: esecuzione di codice, fase 4: `esegui_codice` registrato nell'agente (`hub/runtime.py`), `/revoca` attivo. Verificati: schema del tool, blocco senza approvazione, test. Da fare: test dell'agente reale con il modello.
 
 - 2026-12-16: esecuzione di codice, permesso di sessione: approvazione una volta, poi fino a 5 esecuzioni senza coda; `/revoca` nel terminale. `hub/esecuzione.py` riscritto, 7 prove con runner finto, verifica end-to-end con Docker. Il permesso è per processo, da legare alla sessione prima dell'app Flutter.

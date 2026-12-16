@@ -20,4 +20,7 @@ Assistente personale costruito con Google ADK. Questa cartella è un *Knowledge 
 - [Contatto proattivo e miglioramento](contatto-e-miglioramento.md): come l'agente contatta l'utente e propone miglioramenti che l'utente approva.
 - [Esecuzione di codice (proposta)](esecuzione-codice.md): opzioni di isolamento e regole di approvazione per far eseguire codice all'agente. Non implementato.
 
+- [Piani dagli spunti Hermes](piani-hermes.md): piani validati e stato di ogni modifica.
+- [Spunti da Hermes Agent](hermes-agent.md): analisi di un agente con ciclo di apprendimento e cosa copiare, con priorità.
+
 Cronologia delle modifiche: [log](log.md).
