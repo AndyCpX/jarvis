@@ -8,7 +8,9 @@ from .capabilities import make_capability_tools
 from .catalog import Catalog
 from .config import Settings, make_model
 from .dynamic import ApprovalQueue, DynamicToolset, SkillsDynamic, active_snapshot
+from .esecuzione import make_esecuzione
 from .feedback import Feedback, make_feedback_tools
+from .sandbox import Sandbox
 from .memory import make_instruction, make_memory_tools
 from .notify import notify
 from .scheduler import Scheduler, make_schedule_tools
@@ -22,6 +24,7 @@ class Hub:
         self.catalog = Catalog(s.root)
         self.approvals = ApprovalQueue()
         self.feedback = Feedback(s.data_dir, s.root / "workspace")
+        self.esecuzioni = make_esecuzione(Sandbox(), s.data_dir / "esecuzioni", self.approvals)
         self.scheduler = Scheduler(s.data_dir / "schedules.json", s.tz,
                                    self.catalog, self.run_agent, notify)
 
@@ -37,6 +40,7 @@ class Hub:
                 *make_memory_tools(s.root),                    # memoria: sempre disponibile
                 *make_feedback_tools(self.feedback),           # feedback e proposte: sempre disponibili
                 *make_capability_tools(self.catalog, self.approvals),  # run/enable/list capability
+                self.esecuzioni.esegui_codice,                 # codice su richiesta: primo uso con approvazione
             ],
         )
         self.runner = Runner(

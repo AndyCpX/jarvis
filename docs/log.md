@@ -1,5 +1,17 @@
 # Cronologia
 
+- 2026-12-16: esecuzione di codice, fase 4: `esegui_codice` registrato nell'agente (`hub/runtime.py`), `/revoca` attivo. Verificati: schema del tool, blocco senza approvazione, test. Da fare: test dell'agente reale con il modello.
+
+- 2026-12-16: esecuzione di codice, permesso di sessione: approvazione una volta, poi fino a 5 esecuzioni senza coda; `/revoca` nel terminale. `hub/esecuzione.py` riscritto, 7 prove con runner finto, verifica end-to-end con Docker. Il permesso è per processo, da legare alla sessione prima dell'app Flutter.
+
+- 2026-12-16: `scripts/test_codice_csv.py`, test di scrittura di codice: il modello deve scrivere uno script che somma un CSV e impagina il risultato. Banco verificato con uno script di riferimento (6/6). Test con il modello gpt-oss:120b eseguito: 6/6 controlli superati (report in `logs/test-codice-csv/20261216-203937/`). Una sola esecuzione, con temperatura 0: non ancora una misura statistica.
+
+- 2026-12-16: esecuzione di codice, fase 3 sul branch `feature/esecuzione-codice`: `hub/esecuzione.py` con tool marcato `requires_approval`, coda di approvazione esistente, comando `/annulla` nel terminale, `tests/test_esecuzione.py` (6 prove, runner finto).
+
+- 2026-12-16: esecuzione di codice, fasi 1 e 2 sul branch `feature/esecuzione-codice`: decisioni registrate, `hub/sandbox.py` con container isolato e `tests/test_sandbox.py` (7 prove, incluse quelle con Docker). Immagine `python:3.12-slim` scaricata.
+
+- 2026-12-16: branch `feature/esecuzione-codice` creato; piano di sviluppo dell'esecuzione di codice in `docs/esecuzione-codice.md` (fasi, parametri del container, test, rischi). Nessun codice ancora scritto.
+
 - 2026-12-16: `docs/esecuzione-codice.md` come proposta: opzioni di isolamento, regole di approvazione e fasi di attuazione. Non implementato.
 
 - 2026-12-16: `docs/contatto-e-miglioramento.md` con i modi di contattare l'utente, i tre livelli di miglioramento con approvazione e le lacune di valutazione.
