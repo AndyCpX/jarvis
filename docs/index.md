@@ -1,0 +1,20 @@
+---
+okf_version: "0.3"
+title: Jarvis
+description: "Documentazione dell'assistente personale Jarvis, costruito con Google ADK: architettura, configurazione, voce, interfacce e pianificazioni."
+---
+
+# Jarvis: documentazione
+
+Assistente personale costruito con Google ADK. Questa cartella è un *Knowledge Bundle* in formato OKF v0.3: ogni file è un concetto con frontmatter YAML.
+
+## Concetti
+
+- [Architettura](architettura.md): i componenti e come collaborano.
+- [Configurazione](configurazione.md): provider, modelli, agente e variabili d'ambiente.
+- [Agente e memoria](agente-e-memoria.md): istruzioni, memoria, feedback e proposte da approvare.
+- [Pianificazioni](pianificazioni.md): job salvati e eseguiti dallo scheduler.
+- [Interfaccia AG-UI](interfaccia-agui.md): endpoint `/agui` e app Flutter.
+- [Voce con ESP32](voce-esp32.md): endpoint `/voce` e piano per la scheda con "Hi,ESP".
+
+Cronologia delle modifiche: [log](log.md).
