@@ -16,5 +16,6 @@ Assistente personale costruito con Google ADK. Questa cartella è un *Knowledge 
 - [Pianificazioni](pianificazioni.md): job salvati e eseguiti dallo scheduler.
 - [Interfaccia AG-UI](interfaccia-agui.md): endpoint `/agui` e app Flutter.
 - [Voce con ESP32](voce-esp32.md): endpoint `/voce` e piano per la scheda con "Hi,ESP".
+- [Avatar dinamico](avatar.md): decisioni su stati, espressioni e definizione ridefinibile dell'avatar nell'app Flutter.
 
 Cronologia delle modifiche: [log](log.md).

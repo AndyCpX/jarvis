@@ -1,5 +1,6 @@
 # Cronologia
 
+- 2026-12-16: `docs/avatar.md` con le decisioni sull'avatar dinamico, simpatico e ridefinibile (nessuna modifica al codice).
 - 2026-12-16: `docs/voce-esp32.md` con la sezione sul client vocale nell'app Flutter.
 - 2026-12-16: `CLAUDE.md` con contesto, regole di aggiornamento della documentazione, sicurezza e test.
 - 2026-12-16: documentazione in formato OKF v0.3.
