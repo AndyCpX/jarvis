@@ -1,0 +1,6 @@
+{
+  "tool_dirs": ["tools"],
+  "skill_dirs": ["skills"],
+  "mcp_servers": {},
+  "reload_seconds": 30
+}

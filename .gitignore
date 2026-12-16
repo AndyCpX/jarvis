@@ -1,0 +1,7 @@
+# dati locali e segreti: non versionare
+.env
+logs/
+data/
+__pycache__/
+*.pyc
+.venv/
