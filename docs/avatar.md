@@ -64,12 +64,54 @@ Se un avatar non definisce uno stato, si usa quello di base: un avatar parziale 
 ## Stato di attuazione
 
 - Fatto: nulla nell'app. Questo documento fissa le decisioni.
+- Fatto: scelta di Rive per la prima versione. CLI Rive 1.15.0 installato da `releases.rive.app` (installer ufficiale, SHA-256 verificato). Progetto creato in `avatar/jarvis-base/` con `rive create`: la scena è vuota e la verifica passa, ma non è ancora stato generato un file `.riv` perché serve l'accesso all'account Rive (`rive login`).
+- Fatto: widget Flutter in chat (`AvatarPanel` in `lib/avatar_widget.dart` di JarvisApp), con il `.riv` copiato negli asset e il pacchetto `rive` 0.14.11. L'analisi statica passa. Libreria nativa `rive_native` 0.1.11 installata con lo script ufficiale del pacchetto (download autorizzato da `rive-flutter-artifacts.rive.app`). Test di unità e analisi statica passano. Il widget dell'avatar è disattivabile con `JarvisApp(mostraAvatar: false)`, usato nei test perché il renderer Rive non si avvia nel test environment. Build Windows debug riuscita (`build\windows\x64\runner\Debug\jarvis_app.exe`). Richiede la modalità sviluppatore di Windows e il Dart incluso in Flutter nel PATH (`C:\src\flutter\bin\cache\dart-sdk\bin`). Verifica visiva: l'astronauta si carica nel riquadro in cima alla chat dell'app debug. Da migliorare: il riquadro usa lo sfondo scuro dell'artboard, con bordi netti, e la dimensione è fissa a 160 px.
 - Da fare, in ordine:
   1. Modello di stato e mappatura degli eventi nell'app.
-  2. Avatar di base con forme semplici e `avatar.json` di esempio.
+  2. Avatar di base in Rive e `avatar.json` di esempio. Primo prototipo: astronauta disegnato a mano con forme semplici (`avatar/jarvis-base/scene.rml`), con un'animazione di galleggiamento in loop. Nessun crediti di `rive illustrate` consumati. File generato con `rive . --publish`: `avatar/jarvis-base/build/jarvis-base.riv` (15 KB), senza script da firmare. Il file ha il filigrana "Rive splash" del piano attuale, da rimuovere con un piano a pagamento.
   3. Parametri continui e micro-animazioni in idle.
   4. Caricamento della definizione dal backend con `STATE_SNAPSHOT`.
   5. Bocca legata al livello audio, quando ci sarà la voce (vedi [voce con ESP32](voce-esp32.md)).
+
+## Contratto con l'app: view model e stati
+
+Il file `avatar/jarvis-base/scene.rml` espone un view model chiamato `Jarvis` con una proprietà numerica `stato`. L'app scrive il valore, e la state machine sceglie l'animazione. Si usa il view model e non gli input della state machine, perché Rive segnala gli input (`StateMachineNumber`) come deprecati.
+
+| `stato` | Animazione | Effetto |
+|---|---|---|
+| `0` | `Idle` | galleggia lentamente |
+| `1` | `Pensiero` | dondola la testa |
+| `2` | `Parla` | pulsazione del corpo |
+| `3` | `Lavoro` | scossa rapida |
+| `4` | `Ascolto` | leggero avvicinamento |
+| `5` | `Attesa` | inclinazione fissa |
+| `6` | `Errore` | scossa più ampia |
+
+Le transizioni durano 200 ms. Il percorso del dato in `rive --data` è `stato`, senza il nome del view model.
+
+Verifica: `rive . --verify` passa senza errori, e gli screenshot con `--data=stato=N` mostrano lo stato corrispondente (`idle` dritto, `attesa` inclinato).
+
+Gli stati sono ancora provvisori: l'animazione è semplice e va rifinita con il design definitivo.
+
+### Lato Flutter
+
+- `lib/avatar_state.dart`: enum `AvatarState`, codici numerici e funzione `statoDaEvento` (pura, testabile).
+- `lib/avatar_controller.dart`: `AvatarController` scrive `stato` nel view model quando il file è caricato, e ritarda `idle` di 600 ms dopo `RUN_FINISHED`.
+- `lib/avatar_widget.dart`: `AvatarRive` usa `DataBind.auto()` e collega il controller in `onLoaded`.
+
+Mapping eventi AG-UI:
+
+| Evento | Stato |
+|---|---|
+| invio messaggio | `pensiero` |
+| `RUN_STARTED` | `pensiero` |
+| `TEXT_MESSAGE_START` | `parla` |
+| `TOOL_CALL_START` | `lavoro` |
+| `TOOL_CALL_END` | `pensiero` |
+| `RUN_ERROR` | `errore` |
+| `RUN_FINISHED` | `idle`, dopo 600 ms |
+
+Test: `test/avatar_state_test.dart` (mapping e codici). Non verifica il renderer Rive, che nel test environment non si avvia.
 
 ## Domande aperte
 

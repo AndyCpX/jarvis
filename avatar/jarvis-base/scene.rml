@@ -1,0 +1,269 @@
+<Rive version="1" kind="fragment">
+    <Artboard defaultStateMachineId="0:7" styleId="0:5" viewModelId="0:40" viewModelInstanceId="0:41" width="500" height="500" name="Artboard" id="0:2">
+        <LayoutComponentStyle name="Artboard Style" id="0:5"/>
+
+        <Fill name="Background">
+            <SolidColor colorValue="FF0B1026" name="Color"/>
+        </Fill>
+
+        <Node x="250" y="250" name="Astronaut" id="0:20">
+            <Shape x="-45" y="-95" name="Visor reflection">
+                <Ellipse width="50" height="24" name="Path"/>
+                <Fill name="Fill">
+                    <SolidColor colorValue="80FFFFFF" name="Color"/>
+                </Fill>
+            </Shape>
+
+            <Shape x="0" y="-70" name="Visor">
+                <Ellipse width="190" height="140" name="Path"/>
+                <Fill name="Fill">
+                    <SolidColor colorValue="FF1E3A5F" name="Color"/>
+                </Fill>
+            </Shape>
+
+            <Shape x="0" y="-70" name="Helmet">
+                <Ellipse width="250" height="230" name="Path"/>
+                <Fill name="Fill">
+                    <SolidColor colorValue="FFF4F6F8" name="Color"/>
+                </Fill>
+            </Shape>
+
+            <Shape x="0" y="95" name="Chest panel">
+                <Rectangle width="70" height="34" cornerRadiusTL="8" cornerRadiusTR="8" cornerRadiusBL="8" cornerRadiusBR="8" name="Path"/>
+                <Fill name="Fill">
+                    <SolidColor colorValue="FF6366F1" name="Color"/>
+                </Fill>
+            </Shape>
+
+            <Shape x="0" y="120" name="Suit">
+                <Rectangle width="200" height="180" cornerRadiusTL="60" cornerRadiusTR="60" cornerRadiusBL="60" cornerRadiusBR="60" name="Path"/>
+                <Fill name="Fill">
+                    <SolidColor colorValue="FFE8ECF1" name="Color"/>
+                </Fill>
+            </Shape>
+
+            <Shape x="-120" y="120" name="Left arm">
+                <Rectangle width="50" height="150" cornerRadiusTL="25" cornerRadiusTR="25" cornerRadiusBL="25" cornerRadiusBR="25" name="Path"/>
+                <Fill name="Fill">
+                    <SolidColor colorValue="FFE8ECF1" name="Color"/>
+                </Fill>
+            </Shape>
+
+            <Shape x="120" y="120" name="Right arm">
+                <Rectangle width="50" height="150" cornerRadiusTL="25" cornerRadiusTR="25" cornerRadiusBL="25" cornerRadiusBR="25" name="Path"/>
+                <Fill name="Fill">
+                    <SolidColor colorValue="FFE8ECF1" name="Color"/>
+                </Fill>
+            </Shape>
+
+            <Shape x="0" y="110" name="Backpack">
+                <Rectangle width="170" height="200" cornerRadiusTL="20" cornerRadiusTR="20" cornerRadiusBL="20" cornerRadiusBR="20" name="Path"/>
+                <Fill name="Fill">
+                    <SolidColor colorValue="FFB8C2CC" name="Color"/>
+                </Fill>
+            </Shape>
+        </Node>
+
+        <Shape x="80" y="90" name="Star 1">
+            <Ellipse width="5" height="5" name="Path"/>
+            <Fill name="Fill">
+                <SolidColor colorValue="FFFFFFFF" name="Color"/>
+            </Fill>
+        </Shape>
+        <Shape x="420" y="70" name="Star 2">
+            <Ellipse width="4" height="4" name="Path"/>
+            <Fill name="Fill">
+                <SolidColor colorValue="FFFFFFFF" name="Color"/>
+            </Fill>
+        </Shape>
+        <Shape x="440" y="380" name="Star 3">
+            <Ellipse width="6" height="6" name="Path"/>
+            <Fill name="Fill">
+                <SolidColor colorValue="FFFFFFFF" name="Color"/>
+            </Fill>
+        </Shape>
+        <Shape x="60" y="410" name="Star 4">
+            <Ellipse width="4" height="4" name="Path"/>
+            <Fill name="Fill">
+                <SolidColor colorValue="FFFFFFFF" name="Color"/>
+            </Fill>
+        </Shape>
+
+        <StateMachine name="State Machine 1" id="0:7">
+            <StateMachineLayer name="Layer 1" id="0:8">
+                <AnyState x="200" y="-120">
+                    <StateTransition stateToId="0:12" duration="200">
+                        <TransitionViewModelCondition opValue="equal">
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyNumber>
+                                    <DataBindContext sourcePathIds="0:40-0:45" propertyKey="636"/>
+                                </BindablePropertyNumber>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="0"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="0:13" duration="200">
+                        <TransitionViewModelCondition opValue="equal">
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyNumber>
+                                    <DataBindContext sourcePathIds="0:40-0:45" propertyKey="636"/>
+                                </BindablePropertyNumber>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="1"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="0:14" duration="200">
+                        <TransitionViewModelCondition opValue="equal">
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyNumber>
+                                    <DataBindContext sourcePathIds="0:40-0:45" propertyKey="636"/>
+                                </BindablePropertyNumber>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="2"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="0:15" duration="200">
+                        <TransitionViewModelCondition opValue="equal">
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyNumber>
+                                    <DataBindContext sourcePathIds="0:40-0:45" propertyKey="636"/>
+                                </BindablePropertyNumber>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="3"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="0:16" duration="200">
+                        <TransitionViewModelCondition opValue="equal">
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyNumber>
+                                    <DataBindContext sourcePathIds="0:40-0:45" propertyKey="636"/>
+                                </BindablePropertyNumber>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="4"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="0:17" duration="200">
+                        <TransitionViewModelCondition opValue="equal">
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyNumber>
+                                    <DataBindContext sourcePathIds="0:40-0:45" propertyKey="636"/>
+                                </BindablePropertyNumber>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="5"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="0:18" duration="200">
+                        <TransitionViewModelCondition opValue="equal">
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyNumber>
+                                    <DataBindContext sourcePathIds="0:40-0:45" propertyKey="636"/>
+                                </BindablePropertyNumber>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="6"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnyState>
+                <ExitState x="400" y="-120"/>
+                <EntryState>
+                    <StateTransition stateToId="0:12"/>
+                </EntryState>
+                <AnimationState x="200" y="0" animationId="0:6" id="0:12"/>
+                <AnimationState x="200" y="100" animationId="0:21" id="0:13"/>
+                <AnimationState x="200" y="200" animationId="0:22" id="0:14"/>
+                <AnimationState x="400" y="0" animationId="0:23" id="0:15"/>
+                <AnimationState x="400" y="100" animationId="0:24" id="0:16"/>
+                <AnimationState x="400" y="200" animationId="0:25" id="0:17"/>
+                <AnimationState x="600" y="100" animationId="0:26" id="0:18"/>
+            </StateMachineLayer>
+        </StateMachine>
+
+        <!-- Stati: 0 idle, 1 pensiero, 2 parla, 3 lavoro, 4 ascolto, 5 attesa, 6 errore. -->
+        <LinearAnimation loopValue="loop" duration="120" name="Idle" id="0:6">
+            <KeyedObject objectId="0:20">
+                <KeyedProperty propertyKey="14">
+                    <KeyFrameDouble value="250" interpolationType="cubic">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="234" interpolationType="cubic" frame="60">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="250" frame="120"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <LinearAnimation loopValue="loop" duration="90" name="Pensiero" id="0:21">
+            <KeyedObject objectId="0:20">
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble value="0" interpolationType="linear"/>
+                    <KeyFrameDouble value="0.12" interpolationType="linear" frame="45"/>
+                    <KeyFrameDouble value="0" interpolationType="linear" frame="90"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <LinearAnimation loopValue="loop" duration="20" name="Parla" id="0:22">
+            <KeyedObject objectId="0:20">
+                <KeyedProperty propertyKey="16">
+                    <KeyFrameDouble value="1" interpolationType="linear"/>
+                    <KeyFrameDouble value="1.04" interpolationType="linear" frame="10"/>
+                    <KeyFrameDouble value="1" interpolationType="linear" frame="20"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="17">
+                    <KeyFrameDouble value="1" interpolationType="linear"/>
+                    <KeyFrameDouble value="1.04" interpolationType="linear" frame="10"/>
+                    <KeyFrameDouble value="1" interpolationType="linear" frame="20"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <LinearAnimation loopValue="loop" duration="24" name="Lavoro" id="0:23">
+            <KeyedObject objectId="0:20">
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble value="-0.05" interpolationType="linear"/>
+                    <KeyFrameDouble value="0.05" interpolationType="linear" frame="12"/>
+                    <KeyFrameDouble value="-0.05" interpolationType="linear" frame="24"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <LinearAnimation loopValue="loop" duration="60" name="Ascolto" id="0:24">
+            <KeyedObject objectId="0:20">
+                <KeyedProperty propertyKey="16">
+                    <KeyFrameDouble value="1.03" interpolationType="linear"/>
+                    <KeyFrameDouble value="1.03" interpolationType="linear" frame="60"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="17">
+                    <KeyFrameDouble value="1.03" interpolationType="linear"/>
+                    <KeyFrameDouble value="1.03" interpolationType="linear" frame="60"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <LinearAnimation loopValue="loop" duration="60" name="Attesa" id="0:25">
+            <KeyedObject objectId="0:20">
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble value="0.15" interpolationType="linear"/>
+                    <KeyFrameDouble value="0.15" interpolationType="linear" frame="60"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <LinearAnimation loopValue="loop" duration="16" name="Errore" id="0:26">
+            <KeyedObject objectId="0:20">
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble value="-0.1" interpolationType="linear"/>
+                    <KeyFrameDouble value="0.1" interpolationType="linear" frame="8"/>
+                    <KeyFrameDouble value="-0.1" interpolationType="linear" frame="16"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+    </Artboard>
+
+    <ViewModel defaultInstanceId="0:41" name="Jarvis" id="0:40">
+        <ViewModelPropertyNumber name="stato" id="0:45"/>
+        <ViewModelInstance exports="true" name="Default" id="0:41">
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:45"/>
+        </ViewModelInstance>
+    </ViewModel>
+</Rive>
