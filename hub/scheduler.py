@@ -6,12 +6,15 @@ Ogni pianificazione ha un tipo:
 """
 import inspect, json, pathlib, re, uuid, datetime as dt
 from typing import Awaitable, Callable
+from zoneinfo import ZoneInfo
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
+from apscheduler.triggers.date import DateTrigger
 
 DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 TIME_RE = re.compile(r"^(\d{1,2}):(\d{2})$")
+GRACE_S = 1800  # ritardo massimo accettato per un job che scatta mentre Jarvis era spento
 
 
 class Scheduler:
@@ -34,20 +37,37 @@ class Scheduler:
         self.store.write_text(json.dumps(items, ensure_ascii=False, indent=2), encoding="utf-8")
 
     # ---- pianificazione ----
+    def _quando(self, job: dict) -> dt.datetime:
+        """Momento di scatto di una pianificazione una tantum (data + orario, fuso locale)."""
+        return dt.datetime.fromisoformat(f"{job['data']}T{job['orario']}").replace(tzinfo=ZoneInfo(self.tz))
+
     def start(self) -> None:
-        for job in self._load():
+        ora = dt.datetime.now(ZoneInfo(self.tz))
+        items = self._load()
+        for job in items:
+            if job.get("stato", "attiva") != "attiva":
+                continue
+            # una tantum già passata oltre la tolleranza: la segna come scaduta, non la registra
+            if job.get("data") and self._quando(job) < ora - dt.timedelta(seconds=GRACE_S):
+                job["stato"] = "scaduta"
+                continue
             self._register(job)
+        self._save(items)
         self.sched.start()
 
     def _register(self, job: dict) -> None:
-        h, m = (int(x) for x in job["orario"].split(":"))
+        if job.get("data"):
+            trigger = DateTrigger(run_date=self._quando(job), timezone=self.tz)
+        else:
+            h, m = (int(x) for x in job["orario"].split(":"))
+            trigger = CronTrigger(day_of_week=job["giorni"], hour=h, minute=m, timezone=self.tz)
         self.sched.add_job(
             self._run,
-            CronTrigger(day_of_week=job["giorni"], hour=h, minute=m, timezone=self.tz),
+            trigger,
             args=[job["id"]],
             id=job["id"],
             replace_existing=True,
-            misfire_grace_time=1800,
+            misfire_grace_time=GRACE_S,
             coalesce=True,
         )
 
@@ -70,17 +90,34 @@ class Scheduler:
             text = await self._execute(job)
         except Exception as e:
             text = f"errore: {e}"
+        if job.get("data"):
+            # una tantum: dopo lo scatto esce dall'elenco, anche se l'esecuzione è fallita
+            self._save([j for j in self._load() if j["id"] != job_id])
         await self.notify(f"[{job['nome']}] {text}")
 
     # ---- operazioni (usate dai tool) ----
     def create(self, nome: str, orario: str, giorni: list[str], tipo: str,
-               contenuto: str, args: dict) -> dict:
+               contenuto: str, args: dict, data: str = "") -> dict:
         m = TIME_RE.match(orario.strip())
         if not m or int(m.group(1)) > 23 or int(m.group(2)) > 59:
             return {"error": "orario non valido, usa HH:MM in formato 24 ore"}
-        giorni = [d.lower().strip() for d in giorni] or DAYS
-        if not set(giorni) <= set(DAYS):
-            return {"error": f"giorni non validi: {giorni}", "validi": DAYS}
+        orario_norm = f"{int(m.group(1)):02d}:{m.group(2)}"
+        data = (data or "").strip()
+        if data:
+            # una tantum: data precisa AAAA-MM-GG, deve essere nel futuro; i giorni non servono
+            try:
+                d = dt.date.fromisoformat(data)
+            except ValueError:
+                return {"error": "data non valida, usa AAAA-MM-GG"}
+            quando = dt.datetime.combine(d, dt.time(int(m.group(1)), int(m.group(2))), ZoneInfo(self.tz))
+            if quando <= dt.datetime.now(ZoneInfo(self.tz)):
+                return {"error": "la data e l'orario sono nel passato: indica un momento futuro"}
+            giorni_norm = ""
+        else:
+            giorni = [g.lower().strip() for g in giorni] or DAYS
+            if not set(giorni) <= set(DAYS):
+                return {"error": f"giorni non validi: {giorni}", "validi": DAYS}
+            giorni_norm = ",".join(giorni)
         if tipo not in ("agente", "tool"):
             return {"error": "tipo deve essere 'agente' o 'tool'"}
         if tipo == "tool" and contenuto not in self.catalog.python:
@@ -89,8 +126,10 @@ class Scheduler:
         job = {
             "id": uuid.uuid4().hex[:8],
             "nome": nome,
-            "orario": f"{int(m.group(1)):02d}:{m.group(2)}",
-            "giorni": ",".join(giorni),
+            "orario": orario_norm,
+            "giorni": giorni_norm,
+            "data": data,
+            "stato": "attiva",
             "tipo": tipo,
             "contenuto": contenuto,
             "args": args,
@@ -100,7 +139,9 @@ class Scheduler:
         items.append(job)
         self._save(items)
         self._register(job)
-        return {"ok": True, "id": job["id"], "orario": job["orario"], "giorni": job["giorni"]}
+        if data:
+            return {"ok": True, "id": job["id"], "data": data, "orario": orario_norm, "una_tantum": True}
+        return {"ok": True, "id": job["id"], "orario": orario_norm, "giorni": giorni_norm}
 
     def list_jobs(self) -> dict:
         return {"pianificazioni": self._load()}
@@ -131,10 +172,11 @@ def make_schedule_tools(s: Scheduler) -> list:
     """Tool dello scheduler: sempre attivi per l'agente."""
 
     def schedule_create(nome: str, orario: str, giorni: list[str], tipo: str,
-                        contenuto: str, args_json: str = "{}") -> dict:
-        """Crea una pianificazione ricorrente.
+                        contenuto: str, args_json: str = "{}", data: str = "") -> dict:
+        """Crea una pianificazione. Ricorrente se data è vuota, una tantum se data è AAAA-MM-GG.
         nome: etichetta breve. orario: HH:MM in 24 ore, ora locale.
-        giorni: tra mon,tue,wed,thu,fri,sat,sun; lista vuota = tutti i giorni.
+        giorni: tra mon,tue,wed,thu,fri,sat,sun; lista vuota = tutti i giorni (ignorato con data).
+        data: vuota per ricorrente; con AAAA-MM-GG la pianificazione scatta una sola volta in quella data.
         tipo 'agente': contenuto è l'istruzione che l'agente eseguirà; la risposta viene inviata all'utente.
         tipo 'tool': contenuto è il nome di un tool del catalogo; args_json sono i suoi argomenti in JSON, eseguiti senza LLM.
         """
@@ -144,7 +186,7 @@ def make_schedule_tools(s: Scheduler) -> list:
             return {"error": "args_json non è JSON valido"}
         if not isinstance(args, dict):
             return {"error": "args_json deve essere un oggetto JSON"}
-        return s.create(nome, orario, giorni, tipo, contenuto, args)
+        return s.create(nome, orario, giorni, tipo, contenuto, args, data)
 
     def schedule_list() -> dict:
         """Elenca tutte le pianificazioni attive."""

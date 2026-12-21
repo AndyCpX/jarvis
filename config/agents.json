@@ -3,7 +3,7 @@
     "ollama": {
       "tipo": "ollama",
       "base_url": "https://ollama.com",
-      "api_key_env": "Ollama"
+      "api_key_env": "OLLAMA_API_KEY"
     },
     "google": {
       "tipo": "google",

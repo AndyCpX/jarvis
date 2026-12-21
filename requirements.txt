@@ -1,4 +1,4 @@
-google-adk
+google-adk[extensions]==2.16.1
 apscheduler
 httpx
 mcp

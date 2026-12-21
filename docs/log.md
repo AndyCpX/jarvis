@@ -1,5 +1,42 @@
 # Cronologia
 
+- 2026-12-21: nel repository `jarvis-deploy` (branch `feature/kubernetes-hosting`) i segreti si creano a mano con `kubectl`, come deciso dall'utente. Rimossi i manifest External Secrets e il ServiceAccount `eso-reader`; `docs/kubernetes.md` aggiornato. Nessun commit.
+
+- 2026-12-21: branch `feature/kubernetes-hosting` (Jarvis) e branch omonimo in `jarvis-deploy`, nessun commit. Verificato in sola lettura il cluster MicroK8s: External Secrets + OpenBao, cert-manager, Gateway Envoy `public`, Argo CD. Nel repository di deploy i segreti passano da External Secrets (`SecretStore` `secrets`, `ExternalSecret` per `jarvis-secrets` e `gateway-email-secrets`), come in `memoriamo`. Elencati in `docs/kubernetes.md` i punti ancora aperti (accesso, esecuzione di codice, bridge WhatsApp, backup, Argo CD).
+
+- 2026-12-21: `workspace/AGENTS.md`: regola per riepiloghi e risposte che dipendono dalla storia. L'agente cerca con `cerca_conversazioni` e `memory_search` prima di collegare un fatto a una preferenza, cita la fonte e non inventa collegamenti. Descritta in `docs/agente-e-memoria.md`. Nessun test codice: è un file di istruzioni.
+
+- 2026-12-18: immagine Docker costruita in locale (`jarvis:locale`, Docker Desktop). Trovato e corretto: `requirements.txt` non aveva `google-adk[extensions]`, senza il quale l'import di LiteLLM fallisce nel container; ora ADK è fissato a 2.16.1. Verifiche nel container: utente 10001, nessun segreto nell'immagine, `main_api` importa, gateway con Bearer e segreto di conferma, seme del workspace senza sovrascritture. Il workflow su GitHub non è ancora provato.
+
+- 2026-12-18: deploy su Kubernetes con Argo CD. Nel repository Jarvis: `Dockerfile` e `.dockerignore` (un'immagine per Jarvis e gateway email), workflow `.github/workflows/immagine.yml` (tag sha su GHCR). `config/extensions.json`: URL del server `casa` ora da `CASA_MCP_URL` (il segreto non finisce nell'immagine); URL del gateway da `EMAIL_GATEWAY_MCP_URL` con default locale. `hub/catalog.py`: `${VAR:-default}` per URL e header. Nuovo repository `C:\Projects\AI\jarvis-deploy`: base kustomize, overlay `home`, Application Argo CD, README con segreti e bootstrap. Validato con `kubectl kustomize`. Non costruito e non applicato al cluster: il daemon Docker non era attivo. Il server `casa` locale richiede ora `CASA_MCP_URL` nell'ambiente.
+
+- 2026-12-18: gateway email, fase 3 (codice): `mail_prepara_invio` crea solo bozze; invio solo con conferma dell'utente via `/invio-accetta <id> <prefisso>` (rotte HTTP con segreto proprio, richiesta monouso, scadenza 10 minuti, hash che blocca il contenuto alterato). Jarvis: `hub/invio_email.py` e comandi `/invio-*` in `hub/runtime.py`. Prove: gateway 24, invio Jarvis 6, comandi e offline passano. Non verificato con un account Microsoft reale. Dettagli in `docs/gateway-email.md`.
+
+- 2026-12-18: gateway email, fase 2 (preparazione): profilo `outlook-aziendale` con tenant da `AZURE_TENANT_OUTLOOK_AZIENDALE`; i profili con variabili mancanti restano spenti senza bloccare gli altri. Test: `tests/test_gateway_email.py` 14 prove. Bloccata dal tenant di lavoro, dal client id Azure e dal consenso IT, non ancora ricevuti.
+
+- 2026-12-18: gateway email, fase 1 (parte di codice): `gateway_email/` con profilo `outlook-personale` in sola lettura, device code, token Graph con refresh ruotato, tool MCP `profili_elenca`, `mail_elenca`, `mail_leggi`, Bearer obbligatorio, audit senza contenuti. Test: `tests/test_gateway_email.py` 11 prove con Graph finto. Non deployato e non collegato a `config/extensions.json`: mancano client id Azure e prova con account reale. Dettagli in `docs/gateway-email.md`.
+- 2026-12-18: gateway email collegato a Jarvis come server MCP `email` in `config/extensions.json`, con Bearer da `EMAIL_GATEWAY_TOKEN`. `workspace/TOOLS.md` aggiornato. Verificato in locale: con token giusto i tool si caricano, senza token o con token sbagliato il server viene scartato senza bloccare Jarvis. Il server `casa` non è cambiato.
+
+- 2026-12-18: gateway email, fase 0: `hub/catalog.py` accetta `headers` per i server MCP HTTP, con `${VAR}` letta dall'ambiente; variabile mancante = errore esplicito. Piano approvato in `docs/gateway-email.md`. Test: `tests/test_catalog_headers.py` 5 prove, tutte le suite passano. Il server `casa` non è stato cambiato: serve prima decidere come portarlo su header senza mostrare il segreto in chat.
+
+- 2026-12-18: proposta di progetto per Kubernetes in casa (`docs/kubernetes.md`): stato su volume con una sola replica, credenziali in Secret, esecuzione di codice da decidere, callback OAuth pubblico e resto dietro VPN. Nessun manifest scritto. Decisioni aperte: esecuzione di codice, Gmail, accesso esterno, dominio, backup.
+
+- 2026-12-18: memoria in stile Hermes (letto il sorgente in locale): snapshot fissato per sessione, duplicati tolti, righe con istruzioni bloccate nel prompt senza toccare il file, limite di 2.200 caratteri per il log del giorno con errore esplicito, regole di instradamento e di fondatezza. Placeholder di `MEMORY.md` corretto: il consolidamento non esisteva. Test: `tests/test_memoria.py` 4 prove, tutte le suite passano. Dettagli in `docs/hermes-agent.md`.
+
+- 2026-12-17: bridge WhatsApp su Node 22.24.0 (`C:\Tools\node22`, fuori dal PATH), al posto di Node 24. Motivo: con Node 24 la sessione non si salvava (`session_checkpoint_save_failed`, `INCOMPLETE_NATIVE_IDENTITY`) e il QR tornava a ogni riavvio. Dipendenze reinstallate, filtro 9 prove passate. Da verificare: riavvio con sessione ripristinata senza QR. Vedi `docs/whatsapp-bridge.md`.
+
+- 2026-12-17: bridge WhatsApp incluso anche i messaggi inviati dall'utente (`mio: true`, `da: me`), singoli e di gruppo, per avere il contesto degli accordi. Filtro: 9 prove, tutte passate.
+
+- 2026-12-17: bridge WhatsApp esteso ai gruppi su richiesta dell'utente (non alle community, che il pacchetto non distingue). Ogni riga indica chat singola o gruppo, con il nome del gruppo. Tool `cerca_messaggi_whatsapp` mostra il gruppo. Test: filtro 8 prove, archivio 9 prove.
+
+- 2026-12-17: tool `cerca_messaggi_whatsapp` in Jarvis (`hub/whatsapp_archivio.py`): sola lettura sull'archivio del bridge, risultati limitati e marcati come dati di terzi. Test: `tests/test_whatsapp_archivio.py` 9 prove. Suite impegni, comandi, offline, proposte e scritture passano.
+
+- 2026-12-17: bridge WhatsApp in sola ricezione in `C:\Projects\AI\jarvis-whatsapp` (fuori da Jarvis): `@open-wa/wa-automate` 5.15.2, solo chat singole, archivio JSONL in `data/whatsapp/inbox.jsonl`, nessuna funzione di invio. Filtro testato con 7 prove. Non collegato a un numero. Vedi `docs/whatsapp-bridge.md`.
+
+- 2026-12-17: pianificazioni una tantum (`data` AAAA-MM-GG, `DateTrigger`, uscita dall'elenco dopo lo scatto, stato `scaduta` al riavvio oltre 30 minuti) e proposte di impegni (`hub/impegni.py`, `proponi_impegno`, `/impegni-pendenti`, `/impegno-accetta`, `/impegno-rifiuta`). Nessun impegno viene programmato senza conferma. Test: `tests/test_impegni.py` 10 prove; tutte le suite di test passano. Non ancora: archivio dei messaggi, estrazione da WhatsApp, embedding.
+
+- 2026-12-17: server MCP Home Assistant collegato come `casa` in `config/extensions.json` (tool `casa_ha_search`, `casa_ha_call_service`). Il prefisso del nome del server si somma a quello del tool: per questo il nome è `casa`, non `ha`. Regola sullo stato in `workspace/TOOLS.md`.
+
 - 2026-12-16: spunti Hermes sviluppati: ricerca conversazioni FTS5 (`hub/conversazioni.py`), scritture atomiche con lock e controllo (`hub/scritture.py`), limiti di memoria in `config/memoria.json`, regola per le note, proposte di skill approvate (`hub/skill_proposte.py`). Piano 6 (canale RPC) solo progettato. Test: conversazioni 7, scritture 12, skill 8.
 
 - 2026-12-16: nuovo concetto `docs/hermes-agent.md`: analisi di Hermes Agent dalla documentazione (non dal sorgente), con 8 spunti per Jarvis e priorità. Analisi del codice aggiunta: FTS5 con due indici, skill con scrittura atomica e ripristino, blocklist come parser shell, canale RPC con token.

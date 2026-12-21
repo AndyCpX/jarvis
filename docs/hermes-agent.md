@@ -135,13 +135,27 @@ Lezione: il canale RPC di Hermes è un buon modello per il punto 8 di Jarvis: to
 
 ### Memoria (punto 6)
 
-- Il limite è di default 2.200 caratteri per `MEMORY.md` e 1.375 per `USER.md`, configurabile (`tools/memory_tool.py`, `tools/memory_tool_store.py`). Quando una scrittura supera il limite, lo strumento restituisce un errore.
+Verificato nel sorgente (`tools/memory_tool.py`, `tools/memory_tool_store.py`, `agent/background_review.py`, copia locale letta il 2026-12-18):
+
+- **Snapshot congelato**: `load_from_disk()` costruisce il blocco di prompt una volta per sessione. Le scritture vanno su disco ma non cambiano il prompt in corso. Motivo dichiarato: mantenere la cache del prefisso.
+- **Limite**: 2.200 caratteri per `MEMORY.md` e 1.375 per `USER.md`, configurabili (`memory_char_limit`, `user_char_limit`). Una scrittura che supera il limite restituisce un errore; un file già oltre il limite (modificato a mano) viene solo segnalato nel log, senza troncare.
+- **Voci**: separate dal delimitatore `\n§\n`. Al caricamento, le voci con pattern di injection sono sostituite nel solo snapshot da un segnaposto `[BLOCKED: …]`.
+- **Revisione in background**: il prompt di revisione separa i fatti. Preferenze e dati sulla persona vanno in `USER.md`, fatti sull'ambiente in `MEMORY.md`, un fatto in un solo file. Si salvano solo fatti ancorati a un messaggio o a un risultato di tool.
+- Non verificato: il comportamento predefinito del gate di scrittura (`_gate_or_stage`).
+
+**Stato in Jarvis (2026-12-18)**: implementato in `hub/memory.py`, con test in `tests/test_memoria.py` (4 prove).
+- Snapshot per sessione: il blocco dei file di memoria si fissa alla prima chiamata della sessione. Le proposte accettate con `/accetta` valgono dalla sessione successiva.
+- Duplicati tolti e righe con istruzioni sostituite da `[BLOCCATO: …]` nel prompt. Il file non cambia.
+- Log del giorno (`memory_append`): limite di 2.200 caratteri, errore esplicito oltre il limite.
+- Limiti di `MEMORY.md` e `USER.md`: già applicati alle proposte in `hub/feedback.py`. Ora anche il caricamento segnala il superamento.
+- Regole di instradamento e di fondatezza nelle `RUNTIME_RULES`.
+- Differenza voluta: Jarvis non ha il gate di scrittura né la revisione in background. Le scritture restano nelle proposte approvate dall'utente.
 
 ## Da fare, in ordine
 
 1. Prototipo di ricerca FTS5 sulle conversazioni di Jarvis, con test su messaggi reali del log.
 2. Scrittura atomica con ripristino e confronto con la baseline per le proposte di skill e memoria.
 3. Tetto di chiamate per esecuzione e token per il canale RPC, quando si progetta il punto 8.
-4. Limite di caratteri per la memoria, con errore esplicito.
+4. Limite di caratteri per la memoria, con errore esplicito: fatto (vedi "Memoria (punto 6)").
 
 Le scelte di sicurezza restano nostre: esecuzione in container senza rete, approvazione per sessione, file in lettura copiati. Non copiamo l'esecuzione sull'host.

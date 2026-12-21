@@ -15,6 +15,7 @@ class Settings:
     data_dir: pathlib.Path
     logs_dir: pathlib.Path
     ollama_base: str
+    api_key_env: str = "OLLAMA_API_KEY"  # nome della variabile con la chiave (mai la chiave)
 
 
 def load_settings() -> Settings:
@@ -31,6 +32,7 @@ def load_settings() -> Settings:
         data_dir=ROOT / "data",
         logs_dir=ROOT / "logs",
         ollama_base=os.getenv("OLLAMA_API_BASE") or agent.base_url,
+        api_key_env=agent.api_key_env,
     )
 
 
@@ -39,7 +41,7 @@ def make_model(s: Settings):
     if s.model.startswith("ollama/"):
         from google.adk.models.lite_llm import LiteLlm
         name = s.model.split("/", 1)[1]
-        # ollama_chat usa l'endpoint /api/chat; la chiave arriva da OLLAMA_API_KEY
+        # ollama_chat usa l'endpoint /api/chat; la chiave arriva dalla variabile indicata in agents.json
         return LiteLlm(model=f"ollama_chat/{name}", api_base=s.ollama_base,
-                       api_key=os.getenv("OLLAMA_API_KEY"))
+                       api_key=os.getenv(s.api_key_env))
     return s.model

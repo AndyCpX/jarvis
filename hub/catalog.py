@@ -6,7 +6,8 @@
 
 refresh() rilegge la configurazione e ricarica solo se un file è cambiato.
 """
-import importlib.util, json, pathlib
+import importlib.util, json, os, pathlib, re
+from collections.abc import Mapping
 from typing import Callable
 
 from mcp import StdioServerParameters
@@ -22,6 +23,31 @@ def _first_line(fn: Callable) -> str:
     return ((fn.__doc__ or "").strip().splitlines() or [""])[0]
 
 
+# ${VAR} oppure ${VAR:-valore di default}: il default vale se la variabile manca o è vuota.
+_RE_VAR = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)(?::-([^}]*))?\}")
+
+
+def risolvi_valore(valore: str, campo: str, ambiente: Mapping[str, str]) -> str:
+    """Sostituisce i ${VAR} con i valori dell'ambiente. Errore esplicito se manca una variabile
+    senza default: mai il segnaposto né un valore vuoto."""
+    def _sost(m: re.Match) -> str:
+        var, default = m.group(1), m.group(2)
+        if ambiente.get(var):
+            return ambiente[var]
+        if default is not None:
+            return default
+        raise ValueError(f"variabile d'ambiente non impostata: {var} ({campo})")
+    return _RE_VAR.sub(_sost, str(valore))
+
+
+
+def risolvi_header(headers: dict[str, str], ambiente: Mapping[str, str] | None = None) -> dict[str, str]:
+    """Header per un server MCP HTTP. I valori possono contenere ${VAR}: la variabile viene
+    letta dall'ambiente. Se manca, errore esplicito: mai un header vuoto né il segnaposto."""
+    amb = os.environ if ambiente is None else ambiente
+    return {nome: risolvi_valore(valore, f"header {nome}", amb) for nome, valore in headers.items()}
+
+
 def _make_mcp(name: str, c: dict) -> McpToolset:
     if c["transport"] == "stdio":
         params = StdioConnectionParams(
@@ -30,7 +56,9 @@ def _make_mcp(name: str, c: dict) -> McpToolset:
             timeout=c.get("timeout", 10),
         )
     elif c["transport"] == "http":
-        params = StreamableHTTPConnectionParams(url=c["url"])
+        headers = risolvi_header(c.get("headers", {}))
+        url = risolvi_valore(c["url"], "campo url", os.environ)
+        params = StreamableHTTPConnectionParams(url=url, headers=headers or None)
     else:
         raise ValueError(f"transport non supportato: {c['transport']}")
     # Il prefisso evita collisioni tra server che espongono lo stesso nome.

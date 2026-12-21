@@ -1,0 +1,16 @@
+{
+  "outlook-personale": {
+    "provider": "graph",
+    "account": "personale",
+    "tenant": "consumers",
+    "modalita": "read",
+    "client_id_env": "AZURE_CLIENT_ID_OUTLOOK_PERSONALE"
+  },
+  "outlook-aziendale": {
+    "provider": "graph",
+    "account": "aziendale",
+    "tenant_env": "AZURE_TENANT_OUTLOOK_AZIENDALE",
+    "modalita": "read",
+    "client_id_env": "AZURE_CLIENT_ID_OUTLOOK_AZIENDALE"
+  }
+}

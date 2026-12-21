@@ -14,6 +14,9 @@ from .skill_proposte import SkillProposte, make_skill_tools
 from .dynamic import ApprovalQueue, DynamicToolset, SkillsDynamic, active_snapshot
 from .esecuzione import make_esecuzione
 from .feedback import Feedback, carica_limiti, make_feedback_tools
+from .impegni import Impegni, make_impegni_tools
+from .invio_email import InvioEmail
+from .whatsapp_archivio import make_whatsapp_tools
 from .sandbox import Sandbox
 from .memory import make_instruction, make_memory_tools
 from .notify import notify
@@ -36,6 +39,8 @@ class Hub:
             log_path=s.logs_dir / "esecuzioni.jsonl")
         self.scheduler = Scheduler(s.data_dir / "schedules.json", s.tz,
                                    self.catalog, self.run_agent, notify)
+        self.impegni = Impegni(s.data_dir, self.scheduler)
+        self.invio_email = InvioEmail()  # conferme degli invii email, via gateway
 
         self.agent = LlmAgent(
             name="hub",
@@ -55,6 +60,8 @@ class Hub:
                 self.esecuzioni.elenca_input,                  # file disponibili per lo script
                 *make_conversazioni_tools(self.conversazioni),  # ricerca nelle conversazioni passate
                 *make_skill_tools(self.skill_proposte),        # proposte di skill, approvate dall'utente
+                *make_impegni_tools(self.impegni),             # impegni con data, confermati dall'utente
+                *make_whatsapp_tools(s.data_dir / "whatsapp" / "inbox.jsonl"),  # archivio WhatsApp: sola lettura
             ],
         )
         self.runner = Runner(
@@ -124,6 +131,22 @@ class Hub:
             return self.skill_proposte.accetta(arg) if arg else "uso: /skill-accetta <id>"
         if cmd == "/skill-rifiuta":
             return self.skill_proposte.rifiuta(arg) if arg else "uso: /skill-rifiuta <id>"
+        if cmd == "/impegni-pendenti":
+            p = self.impegni.pendenti()
+            return "\n".join(f"- {x['id']} {x['data']} {x['orario']}: {x['testo']}" for x in p) or "nessun impegno in attesa"
+        if cmd == "/impegno-accetta":
+            return self.impegni.accetta(arg) if arg else "uso: /impegno-accetta <id>"
+        if cmd == "/impegno-rifiuta":
+            return self.impegni.rifiuta(arg) if arg else "uso: /impegno-rifiuta <id>"
+        if cmd == "/invio-pendenti":
+            return await self.invio_email.pendenti()
+        if cmd == "/invio-accetta":
+            parti_arg = arg.split()
+            if len(parti_arg) != 2:
+                return "uso: /invio-accetta <id> <prefisso dell'anteprima>"
+            return await self.invio_email.accetta(parti_arg[0], parti_arg[1])
+        if cmd == "/invio-rifiuta":
+            return await self.invio_email.rifiuta(arg) if arg else "uso: /invio-rifiuta <id>"
         return None
 
     async def _comando_callback(self, callback_context, llm_request):
