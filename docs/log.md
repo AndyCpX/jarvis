@@ -1,5 +1,7 @@
 # Cronologia
 
+- 2026-12-21: `config/extensions.json`: rimosso il server MCP `email`. Il gateway email non è ancora deployato, quindi ogni sessione MCP falliva con `Error on session runner task` (`google/adk/tools/mcp_tool/session_context.py`). Il server `casa` non cambia. Per riattivare la posta: ripristinare la voce quando il gateway è nel cluster.
+
 - 2026-12-21: `workspace/TOOLS.md`: chiarito che `casa_ha_get_state` esiste, mentre `casa_ha_get_overview` no. Il modello inventa nomi di tool e i log mostrano `Tool ... not found` e `Error on session runner task`. I tool `casa_` diventano disponibili dopo `enable_capability`, dalla richiesta successiva. Copia aggiornata anche nel pod. Nessun commit.
 
 - 2026-12-21: nel repository `jarvis-deploy` (branch `feature/kubernetes-hosting`) i segreti si creano a mano con `kubectl`, come deciso dall'utente. Rimossi i manifest External Secrets e il ServiceAccount `eso-reader`; `docs/kubernetes.md` aggiornato. Nessun commit.

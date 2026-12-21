@@ -5,13 +5,6 @@
     "casa": {
       "transport": "http",
       "url": "${CASA_MCP_URL}"
-    },
-    "email": {
-      "transport": "http",
-      "url": "${EMAIL_GATEWAY_MCP_URL:-http://127.0.0.1:8080/mcp}",
-      "headers": {
-        "Authorization": "Bearer ${EMAIL_GATEWAY_TOKEN}"
-      }
     }
   },
   "reload_seconds": 30
