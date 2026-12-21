@@ -1,5 +1,7 @@
 # Cronologia
 
+- 2026-12-21: `workspace/TOOLS.md`: chiarito che `casa_ha_get_state` esiste, mentre `casa_ha_get_overview` no. Il modello inventa nomi di tool e i log mostrano `Tool ... not found` e `Error on session runner task`. I tool `casa_` diventano disponibili dopo `enable_capability`, dalla richiesta successiva. Copia aggiornata anche nel pod. Nessun commit.
+
 - 2026-12-21: nel repository `jarvis-deploy` (branch `feature/kubernetes-hosting`) i segreti si creano a mano con `kubectl`, come deciso dall'utente. Rimossi i manifest External Secrets e il ServiceAccount `eso-reader`; `docs/kubernetes.md` aggiornato. Nessun commit.
 
 - 2026-12-21: branch `feature/kubernetes-hosting` (Jarvis) e branch omonimo in `jarvis-deploy`, nessun commit. Verificato in sola lettura il cluster MicroK8s: External Secrets + OpenBao, cert-manager, Gateway Envoy `public`, Argo CD. Nel repository di deploy i segreti passano da External Secrets (`SecretStore` `secrets`, `ExternalSecret` per `jarvis-secrets` e `gateway-email-secrets`), come in `memoriamo`. Elencati in `docs/kubernetes.md` i punti ancora aperti (accesso, esecuzione di codice, bridge WhatsApp, backup, Argo CD).
