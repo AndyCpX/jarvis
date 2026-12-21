@@ -1,5 +1,9 @@
 # Cronologia
 
+- 2026-12-21: canale Telegram con webhook su `main_api`: `hub/telegram.py` (verifica del segreto, allowlist sul proprietario, risposta 200 immediata con elaborazione in background, deduplica per `update_id`, un turno per chat, divisione dei messaggi lunghi). `hub/notify.py` usa lo stesso client. Registrazione del webhook all'avvio di `main_api`. Tunnel Cloudflare in sviluppo (`cloudflared` 2026.12.2 in `C:\Tools\cloudflared`, fuori dal progetto), con regola per il solo percorso `/telegram/webhook`. Test: `tests/test_telegram.py` 11 prove, passano insieme a `test_offline`, `test_agui`, `test_voce`, `test_comandi`. Non ancora provato con un bot e un tunnel reali. Nessun commit. Dettagli in `docs/telegram.md`.
+
+- 2026-12-21: `workspace/TOOLS.md`: istruzioni per temperatura in casa (sensore `unavailable`: usa un'entità `climate` con `current_temperature`, senza inventare nomi) e per l'ora (niente `esegui_codice`, nessuna conferma; il tool dedicato `ora_corrente` non esiste ancora). Nessun commit.
+
 - 2026-12-21: `config/extensions.json`: rimosso il server MCP `email`. Il gateway email non è ancora deployato, quindi ogni sessione MCP falliva con `Error on session runner task` (`google/adk/tools/mcp_tool/session_context.py`). Il server `casa` non cambia. Per riattivare la posta: ripristinare la voce quando il gateway è nel cluster.
 
 - 2026-12-21: `workspace/TOOLS.md`: chiarito che `casa_ha_get_state` esiste, mentre `casa_ha_get_overview` no. Il modello inventa nomi di tool e i log mostrano `Tool ... not found` e `Error on session runner task`. I tool `casa_` diventano disponibili dopo `enable_capability`, dalla richiesta successiva. Copia aggiornata anche nel pod. Nessun commit.

@@ -23,7 +23,7 @@ Decisioni già prese:
 
 - Il cluster è **in casa**, con accesso alla LAN. Home Assistant (`192.168.1.13`) è raggiungibile direttamente.
 - Il cluster è **raggiungibile da Internet**. Il flusso OAuth per le caselle email avviene sul cluster, con un URL di callback pubblico.
-- Il dominio pubblico si configura **in un momento successivo**, da parte dell'utente. Il documento usa `<dominio>` come segnaposto.
+- Il dominio pubblico esiste ed è gestito dall'utente. Il documento usa `<dominio>` come segnaposto. Oltre al callback OAuth, il webhook Telegram è un secondo percorso pubblico, solo `/telegram/webhook`: vedi [canale Telegram](telegram.md).
 
 ## Cluster esistente (verificato in lettura, 2026-12-21)
 

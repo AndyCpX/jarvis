@@ -24,6 +24,7 @@ Jarvis è un agente costruito con Google ADK. Il cuore è lo `Hub` in `hub/runti
 - **Chat da terminale** (`main.py`): interazione diretta, con comandi come `/proposte`.
 - **AG-UI** (`main_api.py`, `hub/agui.py`): endpoint `POST /agui` per l'app Flutter. Vedi [interfaccia AG-UI](interfaccia-agui.md).
 - **Voce** (`hub/voce.py`): endpoint WebSocket `/voce` per l'ESP32. Vedi [voce con ESP32](voce-esp32.md).
+- **Telegram** (`hub/telegram.py`): webhook `POST /telegram/webhook` su `main_api`, con allowlist sul proprietario. In sviluppo passa da un tunnel Cloudflare. Vedi [canale Telegram](telegram.md).
 
 ## Modelli
 
