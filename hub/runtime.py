@@ -53,7 +53,7 @@ class Hub:
                 DynamicToolset(self.catalog, self.approvals),  # capability attivate, ricaricate a caldo
                 SkillsDynamic(self.catalog),                   # skill da cartelle, ricaricate a caldo
                 *make_schedule_tools(self.scheduler),          # scheduler: sempre disponibile
-                *make_memory_tools(s.root),                    # memoria: sempre disponibile
+                *make_memory_tools(s.root, s.data_dir / "memoria_indice.db"),  # memoria: sempre disponibile
                 *make_feedback_tools(self.feedback),           # feedback e proposte: sempre disponibili
                 *make_capability_tools(self.catalog, self.approvals),  # run/enable/list capability
                 self.esecuzioni.esegui_codice,                 # codice su richiesta: approvazione per sessione

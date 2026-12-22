@@ -15,6 +15,7 @@ import pathlib
 from google.adk.agents.readonly_context import ReadonlyContext
 
 from .feedback import carica_limiti
+from .memoria_indice import IndiceMemoria
 from .scritture import LOCK_FILE, controlla_contenuto, controlla_nota, scrivi_atomico
 
 log = logging.getLogger(__name__)
@@ -22,6 +23,8 @@ log = logging.getLogger(__name__)
 BOOT_FILES = ["IDENTITY.md", "SOUL.md", "USER.md", "AGENTS.md", "TOOLS.md", "MEMORY.md"]
 MAX_CHARS = 8000
 LIMITE_LOG_GIORNO = 2200  # caratteri per il log di un giorno, come memory_char_limit di Hermes
+MAX_GIORNI_RECENTI = 14   # massimo giorni che memoria_recente può leggere
+MAX_RIGHE_RECENTI = 200   # massimo righe restituite da memoria_recente
 MAX_SNAPSHOT = 50         # sessioni con lo snapshot in memoria; le più vecchie vengono scartate
 
 RUNTIME_RULES = (
@@ -100,8 +103,9 @@ def make_instruction(root: pathlib.Path):
     return instruction
 
 
-def make_memory_tools(root: pathlib.Path) -> list:
+def make_memory_tools(root: pathlib.Path, indice_db: pathlib.Path | None = None) -> list:
     ws = root / "workspace"
+    indice = IndiceMemoria(indice_db or root / "data" / "memoria_indice.db", ws)
 
     def memory_append(text: str) -> dict:
         """Salva nel log di oggi un fatto utile da ricordare (preferenze, decisioni, scadenze)."""
@@ -120,15 +124,32 @@ def make_memory_tools(root: pathlib.Path) -> list:
         return {"ok": True, "file": p.name}
 
     def memory_search(query: str) -> dict:
-        """Cerca un testo in MEMORY.md e nei log giornalieri."""
-        q = query.lower()
-        hits = []
-        for p in [ws / "MEMORY.md", *sorted((ws / "memory").glob("*.md"))]:
+        """Cerca parole in MEMORY.md e nei log giornalieri. Trova anche le forme che iniziano
+        con le parole indicate (es. 'temperat' trova 'temperatura')."""
+        hits = indice.cerca(query)
+        if not hits:
+            return {"risultati": [], "nota": "nessuna riga trovata"}
+        return {"risultati": hits}
+
+    def memoria_recente(giorni: int = 7) -> dict:
+        """Legge le note degli ultimi giorni dai log della memoria, in sola lettura.
+        Usalo per il consolidamento: proponi solo fatti stabili che emergono da queste note."""
+        giorni = max(1, min(int(giorni), MAX_GIORNI_RECENTI))
+        oggi = dt.date.today()
+        note: dict[str, list[str]] = {}
+        righe_totali = 0
+        for n in range(giorni):
+            giorno = oggi - dt.timedelta(days=n)
+            p = ws / "memory" / f"{giorno:%Y-%m-%d}.md"
             if not p.exists():
                 continue
-            for line in p.read_text(encoding="utf-8").splitlines():
-                if q in line.lower():
-                    hits.append({"file": p.name, "riga": line})
-        return {"risultati": hits[:20]}
+            righe = [r for r in p.read_text(encoding="utf-8").splitlines() if r.strip()]
+            righe = righe[: max(0, MAX_RIGHE_RECENTI - righe_totali)]
+            if righe:
+                note[p.stem] = righe
+                righe_totali += len(righe)
+            if righe_totali >= MAX_RIGHE_RECENTI:
+                break
+        return {"note": note, "righe": righe_totali}
 
-    return [memory_append, memory_search]
+    return [memory_append, memory_search, memoria_recente]

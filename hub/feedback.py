@@ -27,6 +27,18 @@ def carica_limiti(root: pathlib.Path) -> dict[str, int]:
     return limiti
 
 
+def _norm(testo: str) -> str:
+    return " ".join(testo.lower().split())
+
+
+def _gia_nel_file(percorso: pathlib.Path, testo: str) -> bool:
+    """True se una riga del file, normalizzata, coincide con il testo proposto."""
+    if not percorso.exists():
+        return False
+    voce = _norm(testo.lstrip("- ").strip())
+    return any(_norm(r.lstrip("- ").strip()) == voce for r in percorso.read_text(encoding="utf-8").splitlines())
+
+
 class Feedback:
     def __init__(self, data_dir: pathlib.Path, workspace: pathlib.Path, limiti: dict[str, int] | None = None):
         self.data_dir = data_dir
@@ -75,11 +87,18 @@ class Feedback:
         if motivi:
             return {"error": "nota non accettabile: " + "; ".join(motivi),
                     "suggerimento": "scrivi un fatto durevole in una frase, senza date, episodi o citazioni"}
-        sforamento = self._sforamento(file, testo.strip())
+        testo = testo.strip()
+        if _gia_nel_file(self.ws / file, testo):
+            return {"error": f"già presente in {file}", "nota": "non serve proporlo di nuovo"}
+        items = self._load()
+        gia = next((x for x in items if x["stato"] == "in_attesa" and x["file"] == file
+                    and x["testo"] == testo), None)
+        if gia is not None:  # stessa proposta già in coda: niente duplicati
+            return {"ok": True, "id": gia["id"], "stato": "in_attesa", "nota": "già in attesa di conferma"}
+        sforamento = self._sforamento(file, testo)
         if sforamento:
             return {"error": sforamento, "nota": "consolida il file: sostituisci o rimuovi voci prima di proporre"}
-        items = self._load()
-        p = {"id": uuid.uuid4().hex[:6], "file": file, "testo": testo.strip(), "motivo": motivo,
+        p = {"id": uuid.uuid4().hex[:6], "file": file, "testo": testo, "motivo": motivo,
              "stato": "in_attesa", "creata": dt.datetime.now().isoformat(timespec="minutes")}
         items.append(p)
         self._save(items)

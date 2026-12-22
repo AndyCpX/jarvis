@@ -60,7 +60,7 @@ def test_log_giorno_con_limite_esplicito():
     with tempfile.TemporaryDirectory() as d:
         base = pathlib.Path(d)
         _workspace(base)
-        append, _ = make_memory_tools(base)
+        append = make_memory_tools(base)[0]
         nota = "a" * 250
         esiti = [append(nota) for _ in range(LIMITE_LOG_GIORNO // 200)]
         assert all("ok" in e for e in esiti[:5]), esiti[:5]
